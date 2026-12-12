@@ -712,3 +712,61 @@ body {
   border: 1px solid var(--border-subtle);
   background: var(--bg-elevated);
 }
+.cm-tag--ok {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.cm-tag--err {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.cm-timeline {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-timeline__item {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.cm-timeline__item--ok {
+  border-left: 3px solid var(--ok);
+}
+
+.cm-timeline__item--fail {
+  border-left: 3px solid var(--err);
+}
+
+.cm-timeline__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cm-timeline__time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.cm-timeline__msg {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.cm-timeline__ref {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}

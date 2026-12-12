@@ -5,6 +5,7 @@ import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
 import { RepositoryOverview } from "./components/RepositoryOverview";
 import { ContractIntelligenceView } from "./components/ContractIntelligenceView";
 import { AgentLaunchPanel } from "./components/AgentLaunchPanel";
+import { AgentTimelinePanel } from "./components/AgentTimelinePanel";
 import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
@@ -129,14 +130,23 @@ export function App() {
       )}
 
       {activeSection === "agent" && (
-        <AgentLaunchPanel
-          repositories={repositories}
-          activeRepository={activeRepository}
-          onSelectRepository={(repo) => setActiveRepository(repo)}
-          activeSession={activeSession}
-          onSessionStarted={handleSessionStarted}
-          onErrorNotice={(msg) => addNotice("error", msg)}
-        />
+        <div className="cm-stack">
+          <AgentLaunchPanel
+            repositories={repositories}
+            activeRepository={activeRepository}
+            onSelectRepository={(repo) => setActiveRepository(repo)}
+            activeSession={activeSession}
+            onSessionStarted={handleSessionStarted}
+            onErrorNotice={(msg) => addNotice("error", msg)}
+          />
+          <AgentTimelinePanel
+            sessionId={activeSession?.session_id || null}
+            onSessionUpdated={(updated) => setActiveSession((prev) => (prev ? { ...prev, ...updated } : updated))}
+            onErrorNotice={(msg) => {
+              if (msg) addNotice("error", msg);
+            }}
+          />
+        </div>
       )}
 
       {activeSection !== "repositories" &&
