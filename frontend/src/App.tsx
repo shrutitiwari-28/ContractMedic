@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
 import type { BannerNotice, NavSectionId } from "./components/AppShell";
 import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
+import { RepositoryOverview } from "./components/RepositoryOverview";
 import { fetchHealth } from "./services/repositoryApi";
 import type { RepositoryRecord } from "./services/repositoryApi";
 import "./App.css";
@@ -11,6 +12,7 @@ export function App() {
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
   const [activeRepository, setActiveRepository] = useState<RepositoryRecord | null>(null);
+  const [sessionArtifacts, setSessionArtifacts] = useState<Record<string, unknown>>({});
   const [notices, setNotices] = useState<BannerNotice[]>([]);
 
   useEffect(() => {
@@ -44,6 +46,7 @@ export function App() {
       return [repo, ...filtered];
     });
     setActiveRepository(repo);
+    setSessionArtifacts({});
     addNotice("success", noticeMessage);
   };
 
@@ -58,7 +61,7 @@ export function App() {
       notices={notices}
       onDismissNotice={dismissNotice}
     >
-      {activeSection === "repositories" ? (
+      {activeSection === "repositories" && (
         <RepositoryWorkspace
           repositories={repositories}
           activeRepository={activeRepository}
@@ -69,7 +72,17 @@ export function App() {
           onRepositoryRegistered={handleRepositoryRegistered}
           onErrorNotice={(msg) => addNotice("error", msg)}
         />
-      ) : (
+      )}
+
+      {activeSection === "overview" && (
+        <RepositoryOverview
+          repository={activeRepository}
+          sessionArtifacts={sessionArtifacts}
+          onNavigate={setActiveSection}
+        />
+      )}
+
+      {activeSection !== "repositories" && activeSection !== "overview" && (
         <section className="cm-card">
           <div className="cm-card__header">
             <div>
@@ -86,11 +99,14 @@ export function App() {
               {activeRepository ? `Ready on ${activeRepository.name}` : "No active repository selected"}
             </p>
             <p className="cm-empty-state__desc">
-              Use Repositories to upload a ZIP or link a GitHub repository.
+              Use Repositories to upload a ZIP or link a GitHub repository, or inspect Overview.
             </p>
             <div className="cm-actions">
               <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
                 Open Repository Workspace
+              </button>
+              <button type="button" className="cm-btn" onClick={() => setActiveSection("overview")}>
+                View Overview
               </button>
             </div>
           </div>
