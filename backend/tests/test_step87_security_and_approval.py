@@ -52,7 +52,6 @@ def test_permission_service_blocks_self_approval_and_grants_human(tmp_path: Path
         try:
             perms.grant_human_approval(
                 session_id="sess_sec",
-                step_id="step_repair",
                 patch_hash=expected_hash,
                 approved_by=bad_actor,
             )
@@ -62,7 +61,6 @@ def test_permission_service_blocks_self_approval_and_grants_human(tmp_path: Path
 
     granted = perms.grant_human_approval(
         session_id="sess_sec",
-        step_id="step_repair",
         patch_hash=expected_hash,
         approved_by="human_reviewer",
     )
