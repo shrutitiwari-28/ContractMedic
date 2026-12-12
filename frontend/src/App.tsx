@@ -4,6 +4,8 @@ import type { BannerNotice, NavSectionId } from "./components/AppShell";
 import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
 import { RepositoryOverview } from "./components/RepositoryOverview";
 import { ContractIntelligenceView } from "./components/ContractIntelligenceView";
+import { AgentLaunchPanel } from "./components/AgentLaunchPanel";
+import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
 import { fetchHealth } from "./services/repositoryApi";
@@ -15,6 +17,7 @@ export function App() {
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
   const [activeRepository, setActiveRepository] = useState<RepositoryRecord | null>(null);
+  const [activeSession, setActiveSession] = useState<AgentSessionDto | null>(null);
   const [sessionArtifacts, setSessionArtifacts] = useState<Record<string, unknown>>({});
   const [selectedFinding, setSelectedFinding] = useState<MismatchFinding | null>(null);
   const [notices, setNotices] = useState<BannerNotice[]>([]);
@@ -55,6 +58,28 @@ export function App() {
     addNotice("success", noticeMessage);
   };
 
+  const handleSessionStarted = ({
+    session,
+    plan,
+    artifacts,
+    stoppedReason,
+  }: {
+    session: AgentSessionDto;
+    plan: AgentPlanDto | null;
+    artifacts: Record<string, unknown>;
+    stoppedReason?: string | null;
+  }) => {
+    const mergedSession: AgentSessionDto = plan ? { ...session, plan } : session;
+    setActiveSession(mergedSession);
+    setSessionArtifacts(artifacts);
+    addNotice(
+      "info",
+      stoppedReason
+        ? `Session ${mergedSession.session_id} (${mergedSession.state}): ${stoppedReason}`
+        : `Session ${mergedSession.session_id} started (${mergedSession.state}).`,
+    );
+  };
+
   const findingsCount = extractFindingsFromArtifacts(sessionArtifacts).length;
 
   return (
@@ -67,6 +92,8 @@ export function App() {
       }}
       activeRepositoryName={activeRepository?.name || null}
       activeRepositorySource={activeRepository?.sourceType || null}
+      activeSessionId={activeSession?.session_id || null}
+      activeSessionState={activeSession?.state || null}
       backendHealthy={backendHealthy}
       notices={notices}
       onDismissNotice={dismissNotice}
@@ -101,9 +128,21 @@ export function App() {
         />
       )}
 
+      {activeSection === "agent" && (
+        <AgentLaunchPanel
+          repositories={repositories}
+          activeRepository={activeRepository}
+          onSelectRepository={(repo) => setActiveRepository(repo)}
+          activeSession={activeSession}
+          onSessionStarted={handleSessionStarted}
+          onErrorNotice={(msg) => addNotice("error", msg)}
+        />
+      )}
+
       {activeSection !== "repositories" &&
         activeSection !== "overview" &&
-        activeSection !== "intelligence" && (
+        activeSection !== "intelligence" &&
+        activeSection !== "agent" && (
           <section className="cm-card">
             <div className="cm-card__header">
               <div>
@@ -124,14 +163,11 @@ export function App() {
                   : "No active repository selected"}
               </p>
               <p className="cm-empty-state__desc">
-                Use Repositories to upload a ZIP or link a GitHub repository, inspect Overview, or review API Intelligence.
+                Use Repositories to upload a ZIP or link a GitHub repository, or open Agent Workspace.
               </p>
               <div className="cm-actions">
-                <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
-                  Open Repository Workspace
-                </button>
-                <button type="button" className="cm-btn" onClick={() => setActiveSection("intelligence")}>
-                  View API Intelligence
+                <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("agent")}>
+                  Open Agent Workspace
                 </button>
               </div>
             </div>

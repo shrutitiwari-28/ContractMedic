@@ -679,3 +679,36 @@ body {
 
 .cm-mt-4 { margin-top: 4px; }
 .cm-mt-8 { margin-top: 8px; }
+.cm-select,
+.cm-textarea,
+.cm-field input[type="number"] {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.cm-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.cm-plan-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
