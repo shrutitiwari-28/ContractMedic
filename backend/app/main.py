@@ -1,4 +1,5 @@
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,9 +19,16 @@ app = FastAPI(
     version="0.1.0",
 )
 
+_raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173")
+_allowed_origins = [
+    origin.strip()
+    for origin in _raw_origins.split(",")
+    if origin.strip()
+] or ["http://localhost:5173"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
