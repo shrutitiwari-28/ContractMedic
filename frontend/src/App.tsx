@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
 import type { BannerNotice, NavSectionId } from "./components/AppShell";
+import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
 import { fetchHealth } from "./services/repositoryApi";
+import type { RepositoryRecord } from "./services/repositoryApi";
 import "./App.css";
 
 export function App() {
-  const [activeSection, setActiveSection] = useState<NavSectionId>("overview");
+  const [activeSection, setActiveSection] = useState<NavSectionId>("repositories");
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
+  const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
+  const [activeRepository, setActiveRepository] = useState<RepositoryRecord | null>(null);
   const [notices, setNotices] = useState<BannerNotice[]>([]);
 
   useEffect(() => {
@@ -25,42 +29,73 @@ export function App() {
     };
   }, []);
 
+  const addNotice = (kind: BannerNotice["kind"], message: string) => {
+    const id = `notice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setNotices((prev) => [...prev.slice(-3), { id, kind, message }]);
+  };
+
   const dismissNotice = (id: string) => {
     setNotices((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleRepositoryRegistered = (repo: RepositoryRecord, noticeMessage: string) => {
+    setRepositories((prev) => {
+      const filtered = prev.filter((r) => !(r.sourceType === repo.sourceType && r.name === repo.name));
+      return [repo, ...filtered];
+    });
+    setActiveRepository(repo);
+    addNotice("success", noticeMessage);
   };
 
   return (
     <AppShell
       activeSection={activeSection}
       onSelectSection={setActiveSection}
+      navBadges={{ repositories: repositories.length || undefined }}
+      activeRepositoryName={activeRepository?.name || null}
+      activeRepositorySource={activeRepository?.sourceType || null}
       backendHealthy={backendHealthy}
       notices={notices}
       onDismissNotice={dismissNotice}
     >
-      <section className="cm-card">
-        <div className="cm-card__header">
-          <div>
-            <h1 className="cm-title">ContractMedic Workspace</h1>
-            <p className="cm-subtitle">
-              Autonomous API contract inspection, mismatch reasoning, approval-gated patching, and verification.
+      {activeSection === "repositories" ? (
+        <RepositoryWorkspace
+          repositories={repositories}
+          activeRepository={activeRepository}
+          onSelectRepository={(repo) => {
+            setActiveRepository(repo);
+            addNotice("info", `Active repository switched to '${repo.name}'.`);
+          }}
+          onRepositoryRegistered={handleRepositoryRegistered}
+          onErrorNotice={(msg) => addNotice("error", msg)}
+        />
+      ) : (
+        <section className="cm-card">
+          <div className="cm-card__header">
+            <div>
+              <h1 className="cm-title">ContractMedic — {activeSection}</h1>
+              <p className="cm-subtitle">
+                {activeRepository
+                  ? `Working with repository '${activeRepository.name}' (${activeRepository.id}).`
+                  : "Connect or upload a repository to inspect contracts and run the autonomous agent."}
+              </p>
+            </div>
+          </div>
+          <div className="cm-empty-state">
+            <p className="cm-empty-state__title">
+              {activeRepository ? `Ready on ${activeRepository.name}` : "No active repository selected"}
             </p>
+            <p className="cm-empty-state__desc">
+              Use Repositories to upload a ZIP or link a GitHub repository.
+            </p>
+            <div className="cm-actions">
+              <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
+                Open Repository Workspace
+              </button>
+            </div>
           </div>
-        </div>
-        <div className="cm-empty-state">
-          <p className="cm-empty-state__title">Section: {activeSection}</p>
-          <p className="cm-empty-state__desc">
-            Connect or upload a repository under Repositories, inspect findings in API Intelligence, or run an agent session in Agent Workspace.
-          </p>
-          <div className="cm-actions">
-            <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
-              Go to Repositories
-            </button>
-            <button type="button" className="cm-btn" onClick={() => setActiveSection("agent")}>
-              Open Agent Workspace
-            </button>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </AppShell>
   );
 }
