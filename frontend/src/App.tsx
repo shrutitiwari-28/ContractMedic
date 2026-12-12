@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "./components/AppShell";
 import type { BannerNotice, NavSectionId } from "./components/AppShell";
 import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
@@ -10,6 +10,7 @@ import { AgentPlanViewer } from "./components/AgentPlanViewer";
 import { ReasoningPanel } from "./components/ReasoningPanel";
 import { RepairCenterPanel } from "./components/RepairCenterPanel";
 import { VerificationHistoryPanel } from "./components/VerificationHistoryPanel";
+import { SettingsPanel } from "./components/SettingsPanel";
 import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
@@ -43,47 +44,57 @@ export function App() {
     };
   }, []);
 
-  const addNotice = (kind: BannerNotice["kind"], message: string) => {
+  const addNotice = useCallback((kind: BannerNotice["kind"], message: string) => {
     const id = `notice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setNotices((prev) => [...prev.slice(-3), { id, kind, message }]);
-  };
+  }, []);
 
-  const dismissNotice = (id: string) => {
+  const dismissNotice = useCallback((id: string) => {
     setNotices((prev) => prev.filter((item) => item.id !== id));
-  };
+  }, []);
 
-  const handleRepositoryRegistered = (repo: RepositoryRecord, noticeMessage: string) => {
-    setRepositories((prev) => {
-      const filtered = prev.filter((r) => !(r.sourceType === repo.sourceType && r.name === repo.name));
-      return [repo, ...filtered];
-    });
-    setActiveRepository(repo);
-    setSessionArtifacts({});
-    setSelectedFinding(null);
-    addNotice("success", noticeMessage);
-  };
+  const handleRepositoryRegistered = useCallback(
+    (repo: RepositoryRecord, noticeMessage: string) => {
+      setRepositories((prev) => {
+        const filtered = prev.filter((r) => !(r.sourceType === repo.sourceType && r.name === repo.name));
+        return [repo, ...filtered];
+      });
+      setActiveRepository(repo);
+      setSessionArtifacts({});
+      setSelectedFinding(null);
+      addNotice("success", noticeMessage);
+    },
+    [addNotice],
+  );
 
-  const handleSessionStarted = ({
-    session,
-    plan,
-    artifacts,
-    stoppedReason,
-  }: {
-    session: AgentSessionDto;
-    plan: AgentPlanDto | null;
-    artifacts: Record<string, unknown>;
-    stoppedReason?: string | null;
-  }) => {
-    const mergedSession: AgentSessionDto = plan ? { ...session, plan } : session;
-    setActiveSession(mergedSession);
-    setSessionArtifacts(artifacts);
-    addNotice(
-      "info",
-      stoppedReason
-        ? `Session ${mergedSession.session_id} (${mergedSession.state}): ${stoppedReason}`
-        : `Session ${mergedSession.session_id} started (${mergedSession.state}).`,
-    );
-  };
+  const handleSessionStarted = useCallback(
+    ({
+      session,
+      plan,
+      artifacts,
+      stoppedReason,
+    }: {
+      session: AgentSessionDto;
+      plan: AgentPlanDto | null;
+      artifacts: Record<string, unknown>;
+      stoppedReason?: string | null;
+    }) => {
+      const mergedSession: AgentSessionDto = plan ? { ...session, plan } : session;
+      setActiveSession(mergedSession);
+      setSessionArtifacts(artifacts);
+      addNotice(
+        "info",
+        stoppedReason
+          ? `Session ${mergedSession.session_id} (${mergedSession.state}): ${stoppedReason}`
+          : `Session ${mergedSession.session_id} started (${mergedSession.state}).`,
+      );
+    },
+    [addNotice],
+  );
+
+  const handleSessionSynced = useCallback((updated: AgentSessionDto) => {
+    setActiveSession((prev) => (prev ? { ...prev, ...updated } : updated));
+  }, []);
 
   const findingsCount = extractFindingsFromArtifacts(sessionArtifacts).length;
 
@@ -154,14 +165,12 @@ export function App() {
           <AgentPlanViewer
             session={activeSession}
             sessionArtifacts={sessionArtifacts}
-            onSessionSynced={(updated) => setActiveSession(updated)}
+            onSessionSynced={handleSessionSynced}
             onNotice={addNotice}
           />
           <AgentTimelinePanel
             sessionId={activeSession?.session_id || null}
-            onSessionUpdated={(updated) =>
-              setActiveSession((prev) => (prev ? { ...prev, ...updated } : updated))
-            }
+            onSessionUpdated={handleSessionSynced}
             onErrorNotice={(msg) => {
               if (msg) addNotice("error", msg);
             }}
@@ -175,7 +184,7 @@ export function App() {
           activeSession={activeSession}
           sessionArtifacts={sessionArtifacts}
           selectedFinding={selectedFinding}
-          onSessionSynced={(updated) => setActiveSession(updated)}
+          onSessionSynced={handleSessionSynced}
           onNotice={addNotice}
         />
       )}
@@ -189,42 +198,13 @@ export function App() {
         />
       )}
 
-      {activeSection !== "repositories" &&
-        activeSection !== "overview" &&
-        activeSection !== "intelligence" &&
-        activeSection !== "agent" &&
-        activeSection !== "repairs" &&
-        activeSection !== "verification" && (
-          <section className="cm-card">
-            <div className="cm-card__header">
-              <div>
-                <h1 className="cm-title">ContractMedic — {activeSection}</h1>
-                <p className="cm-subtitle">
-                  {activeRepository
-                    ? `Working with repository '${activeRepository.name}' (${activeRepository.id}).`
-                    : "Connect or upload a repository to inspect contracts and run the autonomous agent."}
-                </p>
-              </div>
-            </div>
-            <div className="cm-empty-state">
-              <p className="cm-empty-state__title">
-                {selectedFinding
-                  ? `Selected finding: ${selectedFinding.title}`
-                  : activeRepository
-                  ? `Ready on ${activeRepository.name}`
-                  : "No active repository selected"}
-              </p>
-              <p className="cm-empty-state__desc">
-                Use Repositories to upload a ZIP or link a GitHub repository, or open Agent Workspace.
-              </p>
-              <div className="cm-actions">
-                <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("agent")}>
-                  Open Agent Workspace
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
+      {activeSection === "settings" && (
+        <SettingsPanel
+          backendHealthy={backendHealthy}
+          onRefreshHealth={(ok) => setBackendHealthy(ok)}
+          onNotice={addNotice}
+        />
+      )}
     </AppShell>
   );
 }

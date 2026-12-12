@@ -828,3 +828,24 @@ body {
   color: var(--text-primary);
   cursor: pointer;
 }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .cm-workspace {
+    padding: 12px;
+  }
+
+  .cm-card {
+    padding: 14px;
+  }
+
+  .cm-topbar {
+    padding: 0 12px;
+  }
+}
