@@ -12,7 +12,11 @@ from backend.app.models.agent_models import (
     AgentSession,
     FinalAgentResponse,
 )
-from backend.app.models.agent_state import AgentExecutionState
+from backend.app.models.agent_state import AgentExecutionState, StepExecutionStatus
+
+def _status_name(val: object) -> str:
+    return val.value if hasattr(val, "value") else str(val)
+
 from backend.app.services.agent_context_service import AgentContextService
 from backend.app.services.agent_event_service import AgentEventService
 from backend.app.services.agent_execution_service import AgentExecutionEngine
@@ -85,9 +89,10 @@ class AgentOrchestratorController:
         failed_steps: List[str] = []
         if session.plan is not None:
             for step in session.plan.steps:
-                if step.status.value == "SUCCEEDED":
+                st_name = _status_name(step.status)
+                if st_name == "SUCCEEDED":
                     completed_steps.append(step.step_id)
-                elif step.status.value in {"FAILED", "CANCELLED", "TIMED_OUT"}:
+                elif st_name in {"FAILED", "CANCELLED", "TIMED_OUT"}:
                     failed_steps.append(step.step_id)
 
         events_raw = self.event_service.get_events(session.session_id)
@@ -272,8 +277,8 @@ class AgentOrchestratorController:
             )
         if session.plan is not None:
             for step in session.plan.steps:
-                if step.status.value in {"PENDING", "WAITING_FOR_APPROVAL"}:
-                    step.status = "CANCELLED"  # type: ignore[assignment]
+                if _status_name(step.status) in {"PENDING", "WAITING_FOR_APPROVAL"}:
+                    step.status = StepExecutionStatus.CANCELLED
 
         self.event_service.record_event(
             session_id=session_id,
