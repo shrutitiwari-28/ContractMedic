@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import sqlite3
@@ -63,26 +64,26 @@ class AICacheService:
         return conn
 
     def _init_db(self) -> None:
-        with self._connect() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS ai_response_cache (
-                    cache_key TEXT PRIMARY KEY,
-                    provider TEXT NOT NULL,
-                    model TEXT NOT NULL,
-                    prompt_version TEXT NOT NULL,
-                    mode TEXT NOT NULL,
-                    issue_id TEXT NOT NULL,
-                    evidence_fingerprint TEXT NOT NULL,
-                    payload_json TEXT NOT NULL,
-                    created_at REAL NOT NULL
+        with contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS ai_response_cache (
+                        cache_key TEXT PRIMARY KEY,
+                        provider TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        prompt_version TEXT NOT NULL,
+                        mode TEXT NOT NULL,
+                        issue_id TEXT NOT NULL,
+                        evidence_fingerprint TEXT NOT NULL,
+                        payload_json TEXT NOT NULL,
+                        created_at REAL NOT NULL
+                    )
+                    """
                 )
-                """
-            )
-            conn.commit()
 
     def get(self, cache_key: str) -> Optional[Dict[str, Any]]:
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             row = conn.execute(
                 "SELECT payload_json FROM ai_response_cache WHERE cache_key = ?",
                 (cache_key,),
@@ -108,35 +109,35 @@ class AICacheService:
     ) -> None:
         serialized = json.dumps(payload, sort_keys=True, ensure_ascii=False)
         now_ts = time.time()
-        with self._connect() as conn:
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO ai_response_cache (
-                    cache_key, provider, model, prompt_version, mode,
-                    issue_id, evidence_fingerprint, payload_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    cache_key,
-                    provider_name.strip().lower(),
-                    model_name.strip().lower(),
-                    prompt_version,
-                    mode.strip(),
-                    issue_id,
-                    evidence_fingerprint,
-                    serialized,
-                    now_ts,
-                ),
-            )
-            conn.commit()
+        with contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO ai_response_cache (
+                        cache_key, provider, model, prompt_version, mode,
+                        issue_id, evidence_fingerprint, payload_json, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        cache_key,
+                        provider_name.strip().lower(),
+                        model_name.strip().lower(),
+                        prompt_version,
+                        mode.strip(),
+                        issue_id,
+                        evidence_fingerprint,
+                        serialized,
+                        now_ts,
+                    ),
+                )
 
     def invalidate(self, cache_key: str) -> bool:
-        with self._connect() as conn:
-            cur = conn.execute("DELETE FROM ai_response_cache WHERE cache_key = ?", (cache_key,))
-            conn.commit()
-            return cur.rowcount > 0
+        with contextlib.closing(self._connect()) as conn:
+            with conn:
+                cur = conn.execute("DELETE FROM ai_response_cache WHERE cache_key = ?", (cache_key,))
+                return cur.rowcount > 0
 
     def count(self) -> int:
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn:
             row = conn.execute("SELECT COUNT(*) AS cnt FROM ai_response_cache").fetchone()
         return int(row["cnt"]) if row else 0
