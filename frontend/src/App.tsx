@@ -1,38 +1,66 @@
 import { useEffect, useState } from "react";
+import { AppShell, BannerNotice, NavSectionId } from "./components/AppShell";
+import { fetchHealth } from "./services/repositoryApi";
 import "./App.css";
 
-function App() {
-  const [status, setStatus] = useState("Checking backend...");
-  const [healthy, setHealthy] = useState(false);
+export function App() {
+  const [activeSection, setActiveSection] = useState<NavSectionId>("overview");
+  const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
+  const [notices, setNotices] = useState<BannerNotice[]>([]);
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_BASE_URL}/health`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Backend request failed");
+    let active = true;
+    fetchHealth()
+      .then((res) => {
+        if (active) {
+          setBackendHealthy(res.status === "healthy" || Boolean(res.status));
         }
-        return response.json();
-      })
-      .then((data) => {
-        setStatus(`${data.service}: ${data.status}`);
-        setHealthy(true);
       })
       .catch(() => {
-        setStatus("Backend connection failed");
-        setHealthy(false);
+        if (active) setBackendHealthy(false);
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  return (
-    <main style={{ padding: "40px", fontFamily: "Arial, sans-serif" }}>
-      <h1>ContractMedic</h1>
-      <p>Autonomous AI Software Integration Engineer</p>
+  const dismissNotice = (id: string) => {
+    setNotices((prev) => prev.filter((item) => item.id !== id));
+  };
 
-      <h2>System Status</h2>
-      <p style={{ color: healthy ? "green" : "crimson" }}>
-        {status}
-      </p>
-    </main>
+  return (
+    <AppShell
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+      backendHealthy={backendHealthy}
+      notices={notices}
+      onDismissNotice={dismissNotice}
+    >
+      <section className="cm-card">
+        <div className="cm-card__header">
+          <div>
+            <h1 className="cm-title">ContractMedic Workspace</h1>
+            <p className="cm-subtitle">
+              Autonomous API contract inspection, mismatch reasoning, approval-gated patching, and verification.
+            </p>
+          </div>
+        </div>
+        <div className="cm-empty-state">
+          <p className="cm-empty-state__title">Section: {activeSection}</p>
+          <p className="cm-empty-state__desc">
+            Connect or upload a repository under Repositories, inspect findings in API Intelligence, or run an agent session in Agent Workspace.
+          </p>
+          <div className="cm-actions">
+            <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
+              Go to Repositories
+            </button>
+            <button type="button" className="cm-btn" onClick={() => setActiveSection("agent")}>
+              Open Agent Workspace
+            </button>
+          </div>
+        </div>
+      </section>
+    </AppShell>
   );
 }
 
