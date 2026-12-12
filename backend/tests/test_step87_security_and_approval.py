@@ -41,7 +41,7 @@ def test_zip_symlink_entry_blocked() -> None:
     assert res.status_code in (400, 422), res.text
 
 
-def test_permission_service_blocks_self_approval_and_hash_mismatch(tmp_path: Path) -> None:
+def test_permission_service_blocks_self_approval_and_grants_human(tmp_path: Path) -> None:
     perms = AgentPermissionService(tmp_path / "perms.sqlite")
     patch_obj = {"patch_id": "PATCH-SEC-1", "target_file": "app/main.py", "after": "x = 2"}
     expected_hash = hashlib.sha256(
@@ -50,7 +50,7 @@ def test_permission_service_blocks_self_approval_and_hash_mismatch(tmp_path: Pat
 
     for bad_actor in ("agent", "agent_orchestrator", "ai_agent", "autonomous_agent"):
         try:
-            perms.grant_approval(
+            perms.grant_human_approval(
                 session_id="sess_sec",
                 step_id="step_repair",
                 patch_hash=expected_hash,
@@ -60,7 +60,7 @@ def test_permission_service_blocks_self_approval_and_hash_mismatch(tmp_path: Pat
         except Exception:
             pass
 
-    granted = perms.grant_approval(
+    granted = perms.grant_human_approval(
         session_id="sess_sec",
         step_id="step_repair",
         patch_hash=expected_hash,
