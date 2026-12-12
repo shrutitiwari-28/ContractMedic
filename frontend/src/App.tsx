@@ -3,6 +3,9 @@ import { AppShell } from "./components/AppShell";
 import type { BannerNotice, NavSectionId } from "./components/AppShell";
 import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
 import { RepositoryOverview } from "./components/RepositoryOverview";
+import { ContractIntelligenceView } from "./components/ContractIntelligenceView";
+import { extractFindingsFromArtifacts } from "./services/contractApi";
+import type { MismatchFinding } from "./services/contractApi";
 import { fetchHealth } from "./services/repositoryApi";
 import type { RepositoryRecord } from "./services/repositoryApi";
 import "./App.css";
@@ -13,6 +16,7 @@ export function App() {
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
   const [activeRepository, setActiveRepository] = useState<RepositoryRecord | null>(null);
   const [sessionArtifacts, setSessionArtifacts] = useState<Record<string, unknown>>({});
+  const [selectedFinding, setSelectedFinding] = useState<MismatchFinding | null>(null);
   const [notices, setNotices] = useState<BannerNotice[]>([]);
 
   useEffect(() => {
@@ -47,14 +51,20 @@ export function App() {
     });
     setActiveRepository(repo);
     setSessionArtifacts({});
+    setSelectedFinding(null);
     addNotice("success", noticeMessage);
   };
+
+  const findingsCount = extractFindingsFromArtifacts(sessionArtifacts).length;
 
   return (
     <AppShell
       activeSection={activeSection}
       onSelectSection={setActiveSection}
-      navBadges={{ repositories: repositories.length || undefined }}
+      navBadges={{
+        repositories: repositories.length || undefined,
+        intelligence: findingsCount || undefined,
+      }}
       activeRepositoryName={activeRepository?.name || null}
       activeRepositorySource={activeRepository?.sourceType || null}
       backendHealthy={backendHealthy}
@@ -82,36 +92,51 @@ export function App() {
         />
       )}
 
-      {activeSection !== "repositories" && activeSection !== "overview" && (
-        <section className="cm-card">
-          <div className="cm-card__header">
-            <div>
-              <h1 className="cm-title">ContractMedic — {activeSection}</h1>
-              <p className="cm-subtitle">
-                {activeRepository
-                  ? `Working with repository '${activeRepository.name}' (${activeRepository.id}).`
-                  : "Connect or upload a repository to inspect contracts and run the autonomous agent."}
-              </p>
-            </div>
-          </div>
-          <div className="cm-empty-state">
-            <p className="cm-empty-state__title">
-              {activeRepository ? `Ready on ${activeRepository.name}` : "No active repository selected"}
-            </p>
-            <p className="cm-empty-state__desc">
-              Use Repositories to upload a ZIP or link a GitHub repository, or inspect Overview.
-            </p>
-            <div className="cm-actions">
-              <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
-                Open Repository Workspace
-              </button>
-              <button type="button" className="cm-btn" onClick={() => setActiveSection("overview")}>
-                View Overview
-              </button>
-            </div>
-          </div>
-        </section>
+      {activeSection === "intelligence" && (
+        <ContractIntelligenceView
+          repository={activeRepository}
+          sessionArtifacts={sessionArtifacts}
+          onNavigate={setActiveSection}
+          onSelectFindingForRepair={(f) => setSelectedFinding(f)}
+        />
       )}
+
+      {activeSection !== "repositories" &&
+        activeSection !== "overview" &&
+        activeSection !== "intelligence" && (
+          <section className="cm-card">
+            <div className="cm-card__header">
+              <div>
+                <h1 className="cm-title">ContractMedic — {activeSection}</h1>
+                <p className="cm-subtitle">
+                  {activeRepository
+                    ? `Working with repository '${activeRepository.name}' (${activeRepository.id}).`
+                    : "Connect or upload a repository to inspect contracts and run the autonomous agent."}
+                </p>
+              </div>
+            </div>
+            <div className="cm-empty-state">
+              <p className="cm-empty-state__title">
+                {selectedFinding
+                  ? `Selected finding: ${selectedFinding.title}`
+                  : activeRepository
+                  ? `Ready on ${activeRepository.name}`
+                  : "No active repository selected"}
+              </p>
+              <p className="cm-empty-state__desc">
+                Use Repositories to upload a ZIP or link a GitHub repository, inspect Overview, or review API Intelligence.
+              </p>
+              <div className="cm-actions">
+                <button type="button" className="cm-btn cm-btn--primary" onClick={() => setActiveSection("repositories")}>
+                  Open Repository Workspace
+                </button>
+                <button type="button" className="cm-btn" onClick={() => setActiveSection("intelligence")}>
+                  View API Intelligence
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
     </AppShell>
   );
 }
