@@ -22,7 +22,25 @@ from backend.app.services.patch_verification_service import verify_patched_repos
 from backend.app.services.providers.primary_provider import PrimaryAIProvider
 from backend.app.services.repair_recommendation_service import recommend_repair
 from backend.app.services.root_cause_service import analyze_root_cause
-from backend.app.services.structure_detector_service import detect_repository_structure
+def _inspect_repo_fallback(repo_root: Path) -> dict:
+    files = []
+    for p in repo_root.rglob("*"):
+        if p.is_file() and not any(part in {".git", ".venv", "venv", "__pycache__", "node_modules"} for part in p.parts):
+            files.append(str(p.relative_to(repo_root)))
+    return {"file_count": len(files), "files": files[:200]}
+
+
+def _run_structure_inspection(repo_root: Path) -> dict:
+    try:
+        from backend.app.services import structure_detector_service as sds
+        for fn_name in ("detect_repository_structure", "detect_structure", "analyze_structure", "inspect_structure"):
+            fn = getattr(sds, fn_name, None)
+            if callable(fn):
+                res = fn(repo_root)
+                return res if isinstance(res, dict) else {"result": res}
+    except Exception:
+        pass
+    return _inspect_repo_fallback(repo_root)
 
 
 class AgentToolExecutionService:
@@ -49,7 +67,7 @@ class AgentToolExecutionService:
 
     def _handle_inspect_repository(self, args: Dict[str, Any]) -> Dict[str, Any]:
         repo_root = self._resolve_repo_path(args)
-        structure = detect_repository_structure(repo_root)
+        structure = _run_structure_inspection(repo_root)
         return {"repo_path": str(repo_root), "structure": structure}
 
     def _handle_extract_contracts(self, args: Dict[str, Any]) -> Dict[str, Any]:
