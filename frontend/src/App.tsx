@@ -9,6 +9,7 @@ import { AgentTimelinePanel } from "./components/AgentTimelinePanel";
 import { AgentPlanViewer } from "./components/AgentPlanViewer";
 import { ReasoningPanel } from "./components/ReasoningPanel";
 import { RepairCenterPanel } from "./components/RepairCenterPanel";
+import { VerificationHistoryPanel } from "./components/VerificationHistoryPanel";
 import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
@@ -179,11 +180,21 @@ export function App() {
         />
       )}
 
+      {activeSection === "verification" && (
+        <VerificationHistoryPanel
+          repository={activeRepository}
+          activeSession={activeSession}
+          sessionArtifacts={sessionArtifacts}
+          onNotice={addNotice}
+        />
+      )}
+
       {activeSection !== "repositories" &&
         activeSection !== "overview" &&
         activeSection !== "intelligence" &&
         activeSection !== "agent" &&
-        activeSection !== "repairs" && (
+        activeSection !== "repairs" &&
+        activeSection !== "verification" && (
           <section className="cm-card">
             <div className="cm-card__header">
               <div>
