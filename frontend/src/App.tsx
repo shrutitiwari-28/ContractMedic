@@ -6,6 +6,7 @@ import { RepositoryOverview } from "./components/RepositoryOverview";
 import { ContractIntelligenceView } from "./components/ContractIntelligenceView";
 import { AgentLaunchPanel } from "./components/AgentLaunchPanel";
 import { AgentTimelinePanel } from "./components/AgentTimelinePanel";
+import { AgentPlanViewer } from "./components/AgentPlanViewer";
 import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
@@ -139,9 +140,17 @@ export function App() {
             onSessionStarted={handleSessionStarted}
             onErrorNotice={(msg) => addNotice("error", msg)}
           />
+          <AgentPlanViewer
+            session={activeSession}
+            sessionArtifacts={sessionArtifacts}
+            onSessionSynced={(updated) => setActiveSession(updated)}
+            onNotice={addNotice}
+          />
           <AgentTimelinePanel
             sessionId={activeSession?.session_id || null}
-            onSessionUpdated={(updated) => setActiveSession((prev) => (prev ? { ...prev, ...updated } : updated))}
+            onSessionUpdated={(updated) =>
+              setActiveSession((prev) => (prev ? { ...prev, ...updated } : updated))
+            }
             onErrorNotice={(msg) => {
               if (msg) addNotice("error", msg);
             }}
