@@ -133,7 +133,7 @@ class AgentPermissionService:
             raise PermissionError(reason)
 
         now = _utc_now()
-        expires_at = (now + timedelta(seconds=max(1, ttl_seconds))).isoformat()
+        expires_at = (now + timedelta(seconds=ttl_seconds)).isoformat()
         patch_hash = compute_patch_hash(patch_proposal)
 
         with self._connect() as conn:
