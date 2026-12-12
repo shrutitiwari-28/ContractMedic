@@ -45,12 +45,24 @@ def test_revoked_and_expired_approvals_are_rejected(tmp_path: Path) -> None:
     patch = {"patch_id": "P-2", "replacement_snippet": "y = 1"}
 
     perms.grant_human_approval("APR-EXP", "sess_68", "P-2", patch, approved_by="reviewer", ttl_seconds=-5)
-    exp = perms.check_permission("sess_68", "apply_approved_patch", approval_id="APR-EXP", patch_proposal=patch)
+    exp = perms.check_permission(
+        "sess_68",
+        "apply_approved_patch",
+        actor="human_reviewer",
+        approval_id="APR-EXP",
+        patch_proposal=patch,
+    )
     assert exp.allowed is False
     assert "expired" in exp.reason.lower()
 
     perms.grant_human_approval("APR-REV", "sess_68", "P-2", patch, approved_by="reviewer", ttl_seconds=60)
     perms.revoke_approval("APR-REV", "sess_68", revoked_by="reviewer")
-    rev = perms.check_permission("sess_68", "apply_approved_patch", approval_id="APR-REV", patch_proposal=patch)
+    rev = perms.check_permission(
+        "sess_68",
+        "apply_approved_patch",
+        actor="human_reviewer",
+        approval_id="APR-REV",
+        patch_proposal=patch,
+    )
     assert rev.allowed is False
     assert "not active" in rev.reason.lower()
