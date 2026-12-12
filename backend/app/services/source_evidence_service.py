@@ -39,7 +39,7 @@ class SideEvidence:
 @dataclass
 class FindingEvidence:
     frontend: SideEvidence = field(default_factory=SideEvidence)
-    backend: SideEvidence = field(default_factory=field_factory_side := lambda: SideEvidence())
+    backend: SideEvidence = field(default_factory=SideEvidence)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
