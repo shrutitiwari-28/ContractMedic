@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes import router
 from app.core.logging_config import setup_logging
+from backend.app.api.repair_routes import router as repair_router
 
 setup_logging()
 logger = logging.getLogger("contractmedic")
@@ -58,3 +59,5 @@ async def handle_unexpected_errors(request: Request, exc: Exception):
 app.include_router(router)
 
 logger.info("ContractMedic API initialized successfully")
+
+app.include_router(repair_router)
