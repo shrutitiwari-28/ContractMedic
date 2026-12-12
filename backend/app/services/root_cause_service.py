@@ -42,7 +42,7 @@ class RootCauseResult:
         }
 
 
-def _extract_json_object(raw_text: str) -> Optional[Dict[str, Any]]:
+def _parse_json_from_text(raw_text: str) -> Optional[Dict[str, Any]]:
     if not raw_text or not raw_text.strip():
         return None
     candidates: List[str] = [raw_text.strip()]
@@ -58,6 +58,20 @@ def _extract_json_object(raw_text: str) -> Optional[Dict[str, Any]]:
         except json.JSONDecodeError:
             continue
     return None
+
+
+def _extract_json_object(ai_out: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    parsed_field = ai_out.get("parsed")
+    if isinstance(parsed_field, dict):
+        if "root_cause" in parsed_field:
+            return parsed_field
+        if isinstance(parsed_field.get("text"), str):
+            inner = _parse_json_from_text(parsed_field["text"])
+            if inner:
+                return inner
+
+    content_text = str(ai_out.get("content") or "")
+    return _parse_json_from_text(content_text)
 
 
 def _collect_evidence_files(evidence: Dict[str, Any]) -> List[str]:
@@ -103,10 +117,7 @@ def analyze_root_cause(
             deterministic_finding=finding,
         ).to_dict()
 
-    parsed = ai_out.get("parsed") if isinstance(ai_out.get("parsed"), dict) else None
-    if not parsed or "root_cause" not in parsed:
-        parsed = _extract_json_object(str(ai_out.get("content") or ""))
-
+    parsed = _extract_json_object(ai_out)
     if not parsed:
         return RootCauseResult(
             issue_id=issue_id,
