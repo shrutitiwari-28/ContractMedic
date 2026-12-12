@@ -100,7 +100,7 @@ def rollback_repair_patch(req: RollbackRepairRequest) -> Dict[str, Any]:
     history = RepairHistoryService()
     result = rollback_patch(
         repo_root=repo_root,
-        application_record={
+        application_result={
             "patch_id": req.patch_id,
             "issue_id": req.issue_id,
             "target_file": req.target_file,
