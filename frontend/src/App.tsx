@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppShell, BannerNotice, NavSectionId } from "./components/AppShell";
+import { AppShell } from "./components/AppShell";
+import type { BannerNotice, NavSectionId } from "./components/AppShell";
 import { fetchHealth } from "./services/repositoryApi";
 import "./App.css";
 
