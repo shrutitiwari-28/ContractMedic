@@ -7,6 +7,7 @@ import { ContractIntelligenceView } from "./components/ContractIntelligenceView"
 import { AgentLaunchPanel } from "./components/AgentLaunchPanel";
 import { AgentTimelinePanel } from "./components/AgentTimelinePanel";
 import { AgentPlanViewer } from "./components/AgentPlanViewer";
+import { ReasoningPanel } from "./components/ReasoningPanel";
 import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
@@ -122,12 +123,20 @@ export function App() {
       )}
 
       {activeSection === "intelligence" && (
-        <ContractIntelligenceView
-          repository={activeRepository}
-          sessionArtifacts={sessionArtifacts}
-          onNavigate={setActiveSection}
-          onSelectFindingForRepair={(f) => setSelectedFinding(f)}
-        />
+        <div className="cm-stack">
+          <ContractIntelligenceView
+            repository={activeRepository}
+            sessionArtifacts={sessionArtifacts}
+            onNavigate={setActiveSection}
+            onSelectFindingForRepair={(f) => setSelectedFinding(f)}
+          />
+          <ReasoningPanel
+            repository={activeRepository}
+            sessionArtifacts={sessionArtifacts}
+            selectedFinding={selectedFinding}
+            onNavigate={setActiveSection}
+          />
+        </div>
       )}
 
       {activeSection === "agent" && (
