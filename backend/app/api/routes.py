@@ -1,6 +1,6 @@
 from fastapi import APIRouter, File, UploadFile
 
-from app.services.upload_service import save_repository_zip
+from app.services.upload_service import save_repository_zip, extract_repository_zip
 
 from pydantic import BaseModel, HttpUrl
 
@@ -35,3 +35,7 @@ def health():
 @router.post("/repositories/upload")
 async def upload_repository(file: UploadFile = File(...)):
     return await save_repository_zip(file)
+
+@router.post("/repositories/{upload_id}/extract")
+def extract_repository(upload_id: str):
+    return extract_repository_zip(upload_id)

@@ -13,6 +13,7 @@ from fastapi import HTTPException, UploadFile
 logger = logging.getLogger("contractmedic.upload")
 
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "data" / "uploads"
+EXTRACT_DIR = Path(__file__).resolve().parents[2] / "data" / "repositories"
 
 MAX_UPLOAD_SIZE = 50 * 1024 * 1024
 MAX_FILES = 5000
@@ -214,3 +215,89 @@ async def save_repository_zip(file: UploadFile) -> dict:
 
     finally:
         await file.close()
+
+
+def extract_repository_zip(upload_id: str) -> dict:
+    import shutil
+    import uuid
+    from pathlib import PurePosixPath
+
+    from fastapi import HTTPException
+
+    try:
+        parsed_id = uuid.UUID(upload_id)
+    except (ValueError, AttributeError):
+        raise HTTPException(status_code=400, detail="Invalid upload ID.")
+
+    archive_path = UPLOAD_DIR / f"{parsed_id}.zip"
+
+    if not archive_path.is_file():
+        raise HTTPException(status_code=404, detail="Uploaded repository ZIP not found.")
+
+    EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
+    extraction_path = EXTRACT_DIR / str(parsed_id)
+
+    try:
+        if extraction_path.exists():
+            raise HTTPException(status_code=409, detail="Repository has already been extracted.")
+
+        with zipfile.ZipFile(archive_path, "r") as validation_archive:
+            validate_zip_archive(validation_archive)
+        extraction_path.mkdir(exist_ok=False)
+
+        files_extracted = 0
+        bytes_extracted = 0
+
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            for member in archive.infolist():
+                if member.is_dir():
+                    continue
+
+                relative_path = PurePosixPath(member.filename.replace("\\", "/"))
+
+                if relative_path.is_absolute() or ".." in relative_path.parts:
+                    raise ValueError("Unsafe archive path.")
+
+                destination = extraction_path.joinpath(*relative_path.parts)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+
+                try:
+                    destination.resolve().relative_to(extraction_path.resolve())
+                except ValueError:
+                    raise ValueError("Archive path escapes extraction directory.")
+
+                file_bytes = 0
+
+                with archive.open(member, "r") as source, destination.open("xb") as target:
+                    while True:
+                        chunk = source.read(1024 * 1024)
+                        if not chunk:
+                            break
+
+                        file_bytes += len(chunk)
+                        bytes_extracted += len(chunk)
+
+                        if file_bytes > MAX_FILE_SIZE or bytes_extracted > MAX_UNCOMPRESSED_SIZE:
+                            raise ValueError("Extracted data exceeds allowed size.")
+
+                        target.write(chunk)
+
+                if file_bytes != member.file_size:
+                    raise ValueError("Extracted file size does not match archive metadata.")
+
+                files_extracted += 1
+
+        return {
+            "upload_id": str(parsed_id),
+            "extraction_path": str(extraction_path),
+            "files_extracted": files_extracted,
+            "bytes_extracted": bytes_extracted,
+            "status": "extracted",
+        }
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if extraction_path.exists():
+            shutil.rmtree(extraction_path, ignore_errors=True)
+        raise HTTPException(status_code=400, detail=f"Repository extraction failed: {exc}")
