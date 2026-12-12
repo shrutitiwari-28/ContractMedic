@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from app.api.routes import router
 from app.core.logging_config import setup_logging
 from backend.app.api.repair_routes import router as repair_router
+from backend.app.api.agent_routes import router as agent_router
 
 setup_logging()
 logger = logging.getLogger("contractmedic")
@@ -61,3 +62,4 @@ app.include_router(router)
 logger.info("ContractMedic API initialized successfully")
 
 app.include_router(repair_router)
+app.include_router(agent_router)
