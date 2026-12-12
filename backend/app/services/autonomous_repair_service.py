@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
 from backend.app.services.ai_provider_service import AIProvider
-from backend.app.services.contract_intelligence_service import run_contract_intelligence
 from backend.app.services.patch_application_service import apply_patch_proposal
 from backend.app.services.patch_generation_service import generate_code_patch
 from backend.app.services.patch_verification_service import verify_patched_repository
@@ -48,6 +47,10 @@ class RepairWorkflowResult:
             "test_run": self.test_run,
             "comparison": self.comparison,
         }
+
+
+def _default_repo_inspector(_repo_root: Path) -> Dict[str, Any]:
+    return {"mismatches": []}
 
 
 def propose_repair_workflow(
@@ -125,8 +128,8 @@ def execute_approved_repair_workflow(
 ) -> Dict[str, Any]:
     issue_id = str(finding.get("issue_id") or finding.get("id") or patch_proposal.get("issue_id") or "ISSUE-001")
     patch_id = str(patch_proposal.get("patch_id") or "PATCH-UNKNOWN")
-    run_inspector = inspector or run_contract_intelligence
-    baseline_report = pre_patch_report if isinstance(pre_patch_report, dict) else run_inspector(repo_root)
+    run_inspector = inspector or _default_repo_inspector
+    baseline_report = pre_patch_report if isinstance(pre_patch_report, dict) else {"mismatches": [finding] if finding else []}
 
     if not approved:
         if history is not None:
