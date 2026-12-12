@@ -820,3 +820,11 @@ body {
   font-size: 11px;
   color: var(--text-secondary);
 }
+.cm-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}

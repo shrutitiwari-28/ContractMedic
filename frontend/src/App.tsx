@@ -8,6 +8,7 @@ import { AgentLaunchPanel } from "./components/AgentLaunchPanel";
 import { AgentTimelinePanel } from "./components/AgentTimelinePanel";
 import { AgentPlanViewer } from "./components/AgentPlanViewer";
 import { ReasoningPanel } from "./components/ReasoningPanel";
+import { RepairCenterPanel } from "./components/RepairCenterPanel";
 import type { AgentPlanDto, AgentSessionDto } from "./services/agentApi";
 import { extractFindingsFromArtifacts } from "./services/contractApi";
 import type { MismatchFinding } from "./services/contractApi";
@@ -167,10 +168,22 @@ export function App() {
         </div>
       )}
 
+      {activeSection === "repairs" && (
+        <RepairCenterPanel
+          repository={activeRepository}
+          activeSession={activeSession}
+          sessionArtifacts={sessionArtifacts}
+          selectedFinding={selectedFinding}
+          onSessionSynced={(updated) => setActiveSession(updated)}
+          onNotice={addNotice}
+        />
+      )}
+
       {activeSection !== "repositories" &&
         activeSection !== "overview" &&
         activeSection !== "intelligence" &&
-        activeSection !== "agent" && (
+        activeSection !== "agent" &&
+        activeSection !== "repairs" && (
           <section className="cm-card">
             <div className="cm-card__header">
               <div>
