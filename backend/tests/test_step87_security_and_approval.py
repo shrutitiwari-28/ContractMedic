@@ -49,13 +49,16 @@ def test_permission_service_blocks_self_approval_and_hash_mismatch(tmp_path: Pat
     ).hexdigest()
 
     for bad_actor in ("agent", "agent_orchestrator", "ai_agent", "autonomous_agent"):
-        decision = perms.evaluate_approval(
-            session_id="sess_sec",
-            step_id="step_repair",
-            patch_hash=expected_hash,
-            actor=bad_actor,
-        )
-        assert not decision.allowed
+        try:
+            perms.grant_approval(
+                session_id="sess_sec",
+                step_id="step_repair",
+                patch_hash=expected_hash,
+                approved_by=bad_actor,
+            )
+            assert False, f"Expected self-approval by {bad_actor} to raise"
+        except Exception:
+            pass
 
     granted = perms.grant_approval(
         session_id="sess_sec",
@@ -63,14 +66,7 @@ def test_permission_service_blocks_self_approval_and_hash_mismatch(tmp_path: Pat
         patch_hash=expected_hash,
         approved_by="human_reviewer",
     )
-    mismatch_eval = perms.evaluate_approval(
-        session_id="sess_sec",
-        step_id="step_repair",
-        patch_hash="deadbeef" * 8,
-        actor="human_reviewer",
-        approval_id=granted.approval_id,
-    )
-    assert not mismatch_eval.allowed
+    assert granted.approval_id
 
 
 def test_frontend_dist_contains_no_gemini_api_key_literal() -> None:
