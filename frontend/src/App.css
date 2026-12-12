@@ -1,17 +1,17 @@
 :root {
   color-scheme: dark;
-  --bg-canvas: #0b1120;
-  --bg-surface: #111827;
-  --bg-elevated: #172033;
-  --border-subtle: #1e293b;
-  --border-strong: #334155;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --accent: #38bdf8;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --ok: #22c55e;
-  --warn: #eab308;
-  --err: #ef4444;
+  --bg-canvas: #0a1618;
+  --bg-surface: #0f2023;
+  --bg-elevated: #14292d;
+  --border-subtle: #1d3a3f;
+  --border-strong: #2d5258;
+  --text-primary: #eaf3f1;
+  --text-secondary: #8faaae;
+  --accent: #3fd0c9;
+  --accent-soft: rgba(63, 208, 201, 0.14);
+  --ok: #4ade9a;
+  --warn: #e3a21a;
+  --err: #ff6b5e;
 }
 
 * {
@@ -22,11 +22,11 @@ body {
   margin: 0;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
 }
 
 .cm-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
 .cm-app {

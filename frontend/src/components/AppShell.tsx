@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { SeamBand } from "./SeamBand";
 
 export type NavSectionId =
   | "overview"
@@ -79,6 +80,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 key={item.id}
                 type="button"
+                aria-current={isActive ? "page" : undefined}
                 className={`cm-nav__item ${isActive ? "cm-nav__item--active" : ""}`}
                 onClick={() => {
                   onSelectSection(item.id);
@@ -154,6 +156,8 @@ export const AppShell: React.FC<AppShellProps> = ({
             </span>
           </div>
         </header>
+
+        <SeamBand state={activeSessionState} repo={activeRepositoryName} />
 
         {notices.length > 0 && (
           <div className="cm-notices" role="region" aria-label="Notifications">

@@ -1,0 +1,27 @@
+.lp{position:relative;min-height:100svh;color:#eaf3f1;background:radial-gradient(1200px 700px at 70% 20%,#12333a 0,#0a1618 60%);font-family:"Bricolage Grotesque",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.lp-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.lp>:not(canvas){position:relative;z-index:1}
+.lp-nav{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(20px,5vw,64px)}
+.lp-logo{font-weight:800;font-size:20px;letter-spacing:-.02em}
+.lp-btn{font:600 15px "Bricolage Grotesque",sans-serif;min-height:46px;padding:0 22px;border-radius:10px;border:1.5px solid #3fd0c9;background:#3fd0c9;color:#06191b;cursor:pointer;transition:transform .18s ease-out,box-shadow .18s ease-out}
+.lp-btn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(63,208,201,.35)}
+.lp-btn:active{transform:scale(.97)}
+.lp-btn.ghost{background:transparent;color:#eaf3f1;border-color:#2d5258}
+.lp-link{color:#8faaae;text-decoration:none;padding:12px 6px}
+.lp-link:hover{color:#eaf3f1}
+.lp-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lp-hero{min-height:82svh;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:0 clamp(20px,5vw,64px);max-width:760px}
+.lp-hero h1{margin:0;font-size:clamp(36px,7vw,82px);line-height:1.02;letter-spacing:-.035em;font-weight:800}
+.lp-hero p{margin:0;max-width:34em;font-size:clamp(16px,2vw,19px);line-height:1.55;color:#a9c0c3}
+.lp-story{padding:0 clamp(20px,5vw,64px)}
+.lp-beat{min-height:92svh;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:460px}
+.lp-beat:nth-child(2){margin-left:auto;text-align:left}
+.lp-step{font:600 13px "JetBrains Mono",monospace;color:#3fd0c9}
+.lp-beat h2{margin:0;font-size:clamp(28px,4.6vw,46px);line-height:1.08;letter-spacing:-.025em}
+.lp-beat p{margin:0;color:#a9c0c3;line-height:1.6}
+.lp-beat code{align-self:flex-start;font:400 13px "JetBrains Mono",monospace;padding:8px 12px;border-radius:8px;background:rgba(10,22,24,.78);border:1px solid #1d3a3f;color:#cfe9e6}
+.lp-end{min-height:70svh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:0 clamp(20px,5vw,64px) 40px;max-width:640px}
+.lp-end h2{margin:0;font-size:clamp(30px,5vw,52px);letter-spacing:-.03em;line-height:1.05}
+.lp-end p{margin:0;color:#8faaae}
+.lp-end .lp-btn{align-self:flex-start}
+@media (max-width:700px){.lp-beat:nth-child(2){margin-left:0}.lp-hero{min-height:78svh}}

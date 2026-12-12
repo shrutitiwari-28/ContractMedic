@@ -17,8 +17,11 @@ import type { MismatchFinding } from "./services/contractApi";
 import { fetchHealth } from "./services/repositoryApi";
 import type { RepositoryRecord } from "./services/repositoryApi";
 import "./App.css";
+import "./workspace.css";
+import { Suspense, lazy } from "react";
+const Landing = lazy(() => import("./landing/Landing"));
 
-export function App() {
+function Workspace() {
   const [activeSection, setActiveSection] = useState<NavSectionId>("repositories");
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
@@ -210,3 +213,17 @@ export function App() {
 }
 
 export default App;
+export function App() {
+  const [entered, setEntered] = useState(() => window.location.hash === "#workspace");
+  const enter = useCallback(() => {
+    window.location.hash = "workspace";
+    window.scrollTo(0, 0);
+    setEntered(true);
+  }, []);
+  if (entered) return <Workspace />;
+  return (
+    <Suspense fallback={null}>
+      <Landing onEnter={enter} />
+    </Suspense>
+  );
+}
