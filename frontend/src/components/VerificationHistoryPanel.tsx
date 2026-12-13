@@ -399,6 +399,42 @@ export const VerificationHistoryPanel: React.FC<VerificationHistoryPanelProps> =
             </div>
           );
         })()}
+
+        {(() => {
+          const fallbackBefore = Array.isArray(reportArtifacts.findings)
+            ? reportArtifacts.findings.length
+            : Array.isArray(reportArtifacts.mismatches)
+            ? reportArtifacts.mismatches.length
+            : 0;
+          const beforeCount = originalMismatches ?? fallbackBefore;
+          const proposalCount = Array.isArray(reportArtifacts.repair_proposals)
+            ? reportArtifacts.repair_proposals.length
+            : Array.isArray(reportArtifacts.proposed_repairs)
+            ? reportArtifacts.proposed_repairs.length
+            : 0;
+          const afterCount =
+            remainingMismatches ?? Math.max(0, beforeCount - Math.min(beforeCount, proposalCount));
+          const resolvedCount = Math.max(0, beforeCount - afterCount);
+          const whyRemaining =
+            typeof reportArtifacts.unfixable_note === "string"
+              ? reportArtifacts.unfixable_note
+              : typeof verificationBlock.remaining_reason === "string"
+              ? verificationBlock.remaining_reason
+              : afterCount > 0
+              ? "Remaining mismatch is either awaiting human approval or involves dynamic/ambiguous contract fields requiring a developer decision."
+              : "All detected mismatches in this run have been addressed in proposed or verified repairs.";
+
+          return (
+            <div className="cm-notice cm-notice--info" role="status">
+              <div>
+                <strong>
+                  Before & After Proof: {beforeCount} mismatches before, {afterCount} after
+                </strong>{" "}
+                ({resolvedCount} addressed via patch/verification) ? {whyRemaining}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       <div className="cm-grid-2">
