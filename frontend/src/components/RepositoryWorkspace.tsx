@@ -6,7 +6,7 @@ import {
   uploadRepositoryZip,
 } from "../services/repositoryApi";
 import type { RepositoryRecord } from "../services/repositoryApi";
-import { ApiClientError } from "../services/apiClient";
+import { ApiClientError, apiClient } from "../services/apiClient";
 
 interface RepositoryWorkspaceProps {
   repositories: RepositoryRecord[];
