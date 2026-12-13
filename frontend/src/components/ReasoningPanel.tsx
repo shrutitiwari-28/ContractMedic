@@ -43,15 +43,24 @@ export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
 
   const { aiItems, aiUnavailableReason } = useMemo(() => {
     const art = sessionArtifacts || {};
-    const aiDisabled = art.ai_disabled === true || art.deterministic_only === true || art.ai_available === false;
-    const explicitNotice =
+    const rawReason =
       typeof art.ai_unavailable_reason === "string"
         ? art.ai_unavailable_reason
         : typeof art.ai_note === "string"
         ? art.ai_note
-        : aiDisabled
-        ? "AI reasoning was unavailable or disabled; showing deterministic findings and rule-based suggestions only."
-        : null;
+        : typeof art.ai_error === "string"
+        ? art.ai_error
+        : "";
+    const isRateLimitedOrFallback =
+      art.ai_disabled === true ||
+      art.deterministic_only === true ||
+      art.ai_available === false ||
+      /429|rate.?limit|quota|unavailable|missing.*key|api.?key|fallback|deterministic/i.test(rawReason);
+    const explicitNotice = isRateLimitedOrFallback
+      ? (rawReason
+          ? `AI unavailable, deterministic findings only — ${rawReason} (patch proposals remain available).`
+          : "AI unavailable, deterministic findings only (patch proposals remain available).")
+      : (rawReason || null);
 
     const rawAnalyses = Array.isArray(art.ai_analyses)
       ? art.ai_analyses
@@ -125,7 +134,7 @@ export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
           affectedFiles: files,
           expectedOutcome: outcomeStr,
           confidence: confNum,
-          aiAvailable: hasAiPayload && !aiDisabled,
+          aiAvailable: hasAiPayload && !isRateLimitedOrFallback,
         });
       }
     }
