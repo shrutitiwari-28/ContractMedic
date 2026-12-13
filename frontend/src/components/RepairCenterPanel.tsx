@@ -157,10 +157,12 @@ export const RepairCenterPanel: React.FC<RepairCenterPanelProps> = ({
   const handleProposeFromContext = async () => {
     setBusyAction(true);
     try {
+      const findingPayload = selectedFinding?.raw || selectedFinding || { id: "default-mismatch", field: "contract_field", issue_type: "type_mismatch", repository_id: repository?.id || activeSession?.repository_id || "repo_default", summary: "Auto-selected mismatch from active workspace" };
+      const resolvedRepoPath = repository?.repoPath || (activeSession as Record<string, unknown> | null)?.repo_path;
       const payload: Record<string, unknown> = {
         repository_id: repository?.id || activeSession?.repository_id || "repo_default",
-        repo_path: repository?.repoPath,
-        mismatch: selectedFinding?.raw || selectedFinding || { id: "default-mismatch", field: "contract_field", issue_type: "type_mismatch", repository_id: repository?.id || activeSession?.repository_id || "repo_default", summary: "Auto-selected mismatch from active workspace" },
+        ...(resolvedRepoPath ? { repo_path: resolvedRepoPath } : {}),
+        finding: findingPayload,
       };
       const res = await proposeRepair(payload);
       const proposalObj = (
