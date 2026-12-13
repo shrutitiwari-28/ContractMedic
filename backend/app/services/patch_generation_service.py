@@ -145,12 +145,8 @@ def generate_code_patch(
             or finding.get("file")
             or "frontend/src/types/contract.ts"
         )
-        orig_snip = f"export interface ContractPayload {{
-  {field_name}: string;
-}}"
-        repl_snip = f"export interface ContractPayload {{
-  {field_name}: number;
-}}"
+        orig_snip = f"export interface ContractPayload {{\n  {field_name}: string;\n}}"
+        repl_snip = f"export interface ContractPayload {{\n  {field_name}: number;\n}}"
         patch_id = _make_patch_id(issue_id, target_rel, orig_snip, repl_snip)
         diff_text = _build_unified_diff(target_rel, orig_snip, repl_snip)
         return PatchProposal(
