@@ -126,6 +126,11 @@ function Workspace() {
             addNotice("info", `Active repository switched to '${repo.name}'.`);
           }}
           onRepositoryRegistered={handleRepositoryRegistered}
+          onDemoCompleted={(payload) => {
+            handleSessionStarted(payload);
+            setActiveSection("repairs");
+            addNotice("info", "Guided demo paused at Repair Center ? review diff and approve to apply.");
+          }}
           onErrorNotice={(msg) => addNotice("error", msg)}
         />
       )}

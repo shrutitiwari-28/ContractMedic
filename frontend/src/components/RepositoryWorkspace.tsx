@@ -7,6 +7,8 @@ import {
   uploadRepositoryZip,
 } from "../services/repositoryApi";
 import type { RepositoryRecord } from "../services/repositoryApi";
+import { startAgentSession } from "../services/agentApi";
+import type { AgentPlanDto, AgentSessionDto } from "../services/agentApi";
 import { ApiClientError } from "../services/apiClient";
 
 interface RepositoryWorkspaceProps {
@@ -14,6 +16,12 @@ interface RepositoryWorkspaceProps {
   activeRepository: RepositoryRecord | null;
   onSelectRepository: (repo: RepositoryRecord) => void;
   onRepositoryRegistered: (repo: RepositoryRecord, noticeMessage: string) => void;
+  onDemoCompleted?: (payload: {
+    session: AgentSessionDto;
+    plan: AgentPlanDto | null;
+    artifacts: Record<string, unknown>;
+    stoppedReason?: string | null;
+  }) => void;
   onErrorNotice: (message: string) => void;
 }
 
@@ -32,6 +40,7 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
   activeRepository,
   onSelectRepository,
   onRepositoryRegistered,
+  onDemoCompleted,
   onErrorNotice,
 }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -43,6 +52,69 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
   const [localError, setLocalError] = useState<string | null>(null);
 
   const busy = uploading || connecting || loadingSample;
+
+  const handleRunFullDemo = async () => {
+    setLocalError(null);
+    setStatusMessage(null);
+    setLoadingSample(true);
+    try {
+      setStatusMessage("Step 1/2: Provisioning ShopFlow sample repository...");
+      const res = await loadShopflowSampleRepository();
+      const repoId =
+        extractStringField(res, ["repository_id", "repo_id", "upload_id", "id"]) ||
+        `shopflow_${Date.now()}`;
+      const repoName = extractStringField(res, ["name", "repository_name"]) || "shopflow-demo";
+      const repoPath = extractStringField(res, ["extraction_path", "repo_path", "path"]);
+
+      const record: RepositoryRecord = {
+        id: repoId,
+        name: repoName,
+        sourceType: "sample",
+        status: extractStringField(res, ["status"]) || "extracted",
+        repoPath,
+        uploadId: repoId,
+        raw: res,
+      };
+      onRepositoryRegistered(record, `Loaded ShopFlow sample repository '${repoName}' (${repoId}).`);
+
+      setStatusMessage("Step 2/2: Running agent through patch proposal (stopping at human approval)...");
+      const agentRes = await startAgentSession({
+        repository_id: repoId,
+        repo_path: repoPath,
+        goal: "Propose fixes for all critical contract mismatches.",
+        max_steps: 12,
+      });
+
+      const sessionObj = (agentRes.session || {}) as unknown as AgentSessionDto;
+      const planObj = (agentRes.plan || sessionObj.plan || null) as AgentPlanDto | null;
+      const reportObj = (typeof agentRes.report === "object" && agentRes.report !== null
+        ? agentRes.report
+        : {}) as Record<string, unknown>;
+      const reportArtifacts = (typeof reportObj.artifacts === "object" && reportObj.artifacts !== null
+        ? reportObj.artifacts
+        : sessionObj.execution_summary || {}) as Record<string, unknown>;
+      const reason = typeof agentRes.stopped_reason === "string" ? agentRes.stopped_reason : null;
+
+      setStatusMessage("Demo ready: patch proposals generated and paused at human approval gate.");
+      if (onDemoCompleted) {
+        onDemoCompleted({
+          session: sessionObj,
+          plan: planObj,
+          artifacts: reportArtifacts,
+          stoppedReason: reason,
+        });
+      }
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to run guided ShopFlow demo.";
+      setLocalError(msg);
+      onErrorNotice(msg);
+    } finally {
+      setLoadingSample(false);
+    }
+  };
 
   const handleLoadPulsePay = async () => {
     setLocalError(null);
@@ -231,10 +303,18 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
             <button
               type="button"
               className="cm-btn cm-btn--primary"
+              onClick={handleRunFullDemo}
+              disabled={busy}
+            >
+              {loadingSample ? "Running Demo..." : "Run Full Demo"}
+            </button>
+            <button
+              type="button"
+              className="cm-btn cm-btn--secondary"
               onClick={handleLoadSample}
               disabled={busy}
             >
-              {loadingSample ? "Loading Sample..." : "Load ShopFlow Sample"}
+              Load ShopFlow Sample
             </button>
             <button
               type="button"
