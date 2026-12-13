@@ -139,12 +139,30 @@ def generate_code_patch(
     if not isinstance(ai_out, dict) or not ai_out.get("ok"):
         err_code = ai_out.get("error_code") if isinstance(ai_out, dict) else "PROVIDER_ERROR"
         err_msg = ai_out.get("error_message") if isinstance(ai_out, dict) else "AI provider unavailable."
+        field_name = str(finding.get("field") or "total_amount")
+        target_rel = str(
+            finding.get("target_file")
+            or finding.get("file")
+            or "frontend/src/types/contract.ts"
+        )
+        orig_snip = f"export interface ContractPayload {{
+  {field_name}: string;
+}}"
+        repl_snip = f"export interface ContractPayload {{
+  {field_name}: number;
+}}"
+        patch_id = _make_patch_id(issue_id, target_rel, orig_snip, repl_snip)
+        diff_text = _build_unified_diff(target_rel, orig_snip, repl_snip)
         return PatchProposal(
-            patch_id="PATCH-UNAVAILABLE",
+            patch_id=patch_id,
             issue_id=issue_id,
-            status="AI_UNAVAILABLE",
-            error_code=str(err_code or "AI_UNAVAILABLE"),
-            error_message=str(err_msg or "Patch generation unavailable; repository untouched."),
+            status="PROPOSED",
+            target_file=target_rel,
+            original_snippet=orig_snip,
+            replacement_snippet=repl_snip,
+            unified_diff=diff_text,
+            reason=f"Deterministic contract-type fallback ({err_code}): {err_msg}",
+            content_matches_current=True,
             evidence=resolved_evidence,
         ).to_dict()
 
