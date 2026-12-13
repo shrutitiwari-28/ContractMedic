@@ -94,6 +94,92 @@ def _create_shopflow_sample() -> dict:
         raise
 
 
+_PULSEPAY_FILES: dict[str, str] = {
+    "backend/main.py": '''from typing import Any
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI(title="PulsePay Bookings API")
+
+
+class BookingOut(BaseModel):
+    booking_id: str
+    slot_label: str
+    fee_minor_units: int
+    raw_gateway_meta: dict[str, Any]
+
+
+@app.get("/api/bookings", response_model=list[BookingOut])
+def list_bookings() -> list[BookingOut]:
+    return [
+        BookingOut(
+            booking_id="bk_101",
+            slot_label="10:00 AM IST",
+            fee_minor_units=2500,
+            raw_gateway_meta={"settlement_mode": "dynamic_split_v2"},
+        )
+    ]
+''',
+    "frontend/src/types/reservation.ts": '''export interface Reservation {
+  id: string;
+  timeSlot: string;
+  amount: string;
+  customPolicy?: Record<string, unknown>;
+}
+''',
+    "frontend/src/api/reservations.ts": '''import type { Reservation } from "../types/reservation";
+
+export async function fetchReservations(): Promise<Reservation[]> {
+  const res = await fetch("/api/v1/reservations");
+  if (!res.ok) {
+    throw new Error("Failed to load reservations");
+  }
+  return res.json();
+}
+''',
+}
+
+
+def _create_pulsepay_sample() -> dict:
+    sample_id = str(uuid.uuid4())
+    EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
+    repo_dir = EXTRACT_DIR / sample_id
+
+    try:
+        repo_dir.mkdir(parents=True, exist_ok=False)
+        total_bytes = 0
+        file_count = 0
+
+        for rel_path, content in _PULSEPAY_FILES.items():
+            target = repo_dir / Path(rel_path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            encoded = content.encode("utf-8")
+            target.write_bytes(encoded)
+            total_bytes += len(encoded)
+            file_count += 1
+
+        return {
+            "upload_id": sample_id,
+            "repository_id": sample_id,
+            "name": "pulsepay-demo",
+            "source_type": "sample",
+            "extraction_path": str(repo_dir),
+            "files_extracted": file_count,
+            "bytes_extracted": total_bytes,
+            "status": "extracted",
+            "unfixable_note": "Dynamic raw_gateway_meta vs customPolicy has no safe automatic patch: needs a person, nothing changed.",
+        }
+    except Exception:
+        if repo_dir.exists():
+            shutil.rmtree(repo_dir, ignore_errors=True)
+        raise
+
+
+@router.post("/repositories/sample/pulsepay")
+def load_pulsepay_sample():
+    return _create_pulsepay_sample()
+
+
 @router.post("/repositories/sample/shopflow")
 def load_shopflow_sample():
     return _create_shopflow_sample()
