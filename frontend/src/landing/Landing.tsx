@@ -55,6 +55,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
       <section className="lp-hero">
         <h1>Find where your API and frontend disagree. Repair it. Check the repair.</h1>
         <p>An agent that compares your FastAPI backend with your TypeScript frontend, proposes patches, waits for your approval, then verifies the result.</p>
+        <p className="cm-positioning-note">Why ContractMedic over schema-drift alerts or raw codegen: deterministic AST/route contract diffs, bounded patches with a human approval gate, and reproducible before/after verification.</p>
         <div className="lp-row">
           <button className="lp-btn" onClick={onEnter}>Open workspace</button>
           <a className="lp-link" href="#story">See how it works</a>
