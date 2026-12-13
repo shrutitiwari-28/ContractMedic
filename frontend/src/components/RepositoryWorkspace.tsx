@@ -43,6 +43,46 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
 
   const busy = uploading || connecting || loadingSample;
 
+  const handleLoadPulsePay = async () => {
+    setLocalError(null);
+    setStatusMessage(null);
+    setLoadingSample(true);
+    try {
+      setStatusMessage("Provisioning PulsePay sample repository...");
+      const res = await apiClient.post<Record<string, unknown>>("/repositories/sample/pulsepay");
+      const repoId =
+        extractStringField(res, ["repository_id", "repo_id", "upload_id", "id"]) ||
+        `pulsepay_${Date.now()}`;
+      const repoName = extractStringField(res, ["name", "repository_name"]) || "pulsepay-demo";
+      const repoPath = extractStringField(res, ["extraction_path", "repo_path", "path"]);
+      const record: RepositoryRecord = {
+        id: repoId,
+        name: repoName,
+        sourceType: "sample",
+        status: extractStringField(res, ["status"]) || "extracted",
+        repoPath,
+        uploadId: repoId,
+        raw: res,
+      };
+      const unfixableNote = extractStringField(res, ["unfixable_note"]);
+      setStatusMessage(
+        unfixableNote
+          ? `Loaded sample repository '${repoName}'. Note: ${unfixableNote}`
+          : `Loaded sample repository '${repoName}'.`,
+      );
+      onRepositoryRegistered(record, `Loaded PulsePay sample repository '${repoName}' (${repoId}).`);
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to load PulsePay sample repository.";
+      setLocalError(msg);
+      onErrorNotice(msg);
+    } finally {
+      setLoadingSample(false);
+    }
+  };
+
   const handleLoadSample = async () => {
     setLocalError(null);
     setStatusMessage(null);
@@ -193,7 +233,15 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
               onClick={handleLoadSample}
               disabled={busy}
             >
-              {loadingSample ? "Loading ShopFlow..." : "Load ShopFlow Sample"}
+              {loadingSample ? "Loading Sample..." : "Load ShopFlow Sample"}
+            </button>
+            <button
+              type="button"
+              className="cm-btn cm-btn--secondary"
+              onClick={handleLoadPulsePay}
+              disabled={busy}
+            >
+              Load PulsePay Sample
             </button>
           </div>
         </div>
