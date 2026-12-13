@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
   connectGitHubRepository,
   extractUploadedRepository,
+  loadShopflowSampleRepository,
   uploadRepositoryZip,
 } from "../services/repositoryApi";
 import type { RepositoryRecord } from "../services/repositoryApi";
@@ -36,8 +37,48 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
   const [githubUrl, setGithubUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const busy = uploading || connecting || loadingSample;
+
+  const handleLoadSample = async () => {
+    setLocalError(null);
+    setStatusMessage(null);
+    setLoadingSample(true);
+    try {
+      setStatusMessage("Provisioning ShopFlow sample repository...");
+      const res = await loadShopflowSampleRepository();
+      const repoId =
+        extractStringField(res, ["repository_id", "repo_id", "upload_id", "id"]) ||
+        `shopflow_${Date.now()}`;
+      const repoName = extractStringField(res, ["name", "repository_name"]) || "shopflow-demo";
+      const repoPath = extractStringField(res, ["extraction_path", "repo_path", "path"]);
+
+      const record: RepositoryRecord = {
+        id: repoId,
+        name: repoName,
+        sourceType: "sample",
+        status: extractStringField(res, ["status"]) || "extracted",
+        repoPath,
+        uploadId: repoId,
+        raw: res,
+      };
+
+      setStatusMessage(`Loaded sample repository '${repoName}'.`);
+      onRepositoryRegistered(record, `Loaded ShopFlow sample repository '${repoName}' (${repoId}).`);
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to load ShopFlow sample repository.";
+      setLocalError(msg);
+      onErrorNotice(msg);
+    } finally {
+      setLoadingSample(false);
+    }
+  };
 
   const handleZipSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,6 +178,27 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
 
   return (
     <div className="cm-grid-2">
+      <section className="cm-card cm-span-2">
+        <div className="cm-card__header">
+          <div>
+            <h2 className="cm-title">Quick Demo: ShopFlow Sample Repository</h2>
+            <p className="cm-subtitle">
+              Load a ready-to-inspect full-stack sample repo with API contract mismatches in one click.
+            </p>
+          </div>
+          <div className="cm-actions">
+            <button
+              type="button"
+              className="cm-btn cm-btn--primary"
+              onClick={handleLoadSample}
+              disabled={busy}
+            >
+              {loadingSample ? "Loading ShopFlow..." : "Load ShopFlow Sample"}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section className="cm-card">
         <div className="cm-card__header">
           <div>
@@ -152,7 +214,7 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
               type="file"
               accept=".zip"
               onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-              disabled={uploading || connecting}
+              disabled={busy}
             />
           </label>
           {selectedFile && (
@@ -161,7 +223,7 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
             </div>
           )}
           <div className="cm-actions cm-actions--start">
-            <button type="submit" className="cm-btn cm-btn--primary" disabled={uploading || connecting}>
+            <button type="submit" className="cm-btn cm-btn--primary" disabled={busy}>
               {uploading ? "Uploading & Extracting..." : "Upload & Extract ZIP"}
             </button>
           </div>
@@ -184,11 +246,11 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
               placeholder="https://github.com/org/shopflow-demo"
               value={githubUrl}
               onChange={(e) => setGithubUrl(e.target.value)}
-              disabled={uploading || connecting}
+              disabled={busy}
             />
           </label>
           <div className="cm-actions cm-actions--start">
-            <button type="submit" className="cm-btn cm-btn--primary" disabled={uploading || connecting}>
+            <button type="submit" className="cm-btn cm-btn--primary" disabled={busy}>
               {connecting ? "Connecting..." : "Connect Repository"}
             </button>
           </div>
@@ -213,7 +275,7 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
         {repositories.length === 0 ? (
           <div className="cm-empty-state">
             <p className="cm-empty-state__title">No repositories connected yet</p>
-            <p className="cm-empty-state__desc">Upload a ZIP file or connect a GitHub repository above to begin.</p>
+            <p className="cm-empty-state__desc">Load the ShopFlow sample, upload a ZIP file, or connect a GitHub repository above.</p>
           </div>
         ) : (
           <div className="cm-repo-list">

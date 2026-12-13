@@ -1,9 +1,9 @@
-import { apiRequest } from "./apiClient";
+﻿import { apiRequest } from "./apiClient";
 
 export interface RepositoryRecord {
   id: string;
   name: string;
-  sourceType: "zip" | "github";
+  sourceType: "zip" | "github" | "sample";
   status: string;
   repoPath?: string;
   uploadId?: string;
@@ -18,6 +18,13 @@ export interface HealthResponse {
 
 export async function fetchHealth(): Promise<HealthResponse> {
   return apiRequest<HealthResponse>("/health", { method: "GET", timeoutMs: 8000 });
+}
+
+export async function loadShopflowSampleRepository(): Promise<Record<string, unknown>> {
+  return apiRequest<Record<string, unknown>>("/repositories/sample/shopflow", {
+    method: "POST",
+    timeoutMs: 30000,
+  });
 }
 
 export async function uploadRepositoryZip(file: File): Promise<Record<string, unknown>> {
