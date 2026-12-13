@@ -108,7 +108,7 @@ export const AgentTimelinePanel: React.FC<AgentTimelinePanelProps> = ({
       if (pollTimer === null) {
         pollTimer = window.setInterval(() => {
           void pollEventsOnce(sessionId);
-        }, 2000);
+        }, 5000);
       }
     };
 

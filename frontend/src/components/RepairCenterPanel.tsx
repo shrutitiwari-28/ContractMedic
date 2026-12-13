@@ -160,7 +160,7 @@ export const RepairCenterPanel: React.FC<RepairCenterPanelProps> = ({
       const payload: Record<string, unknown> = {
         repository_id: repository?.id || activeSession?.repository_id || "repo_default",
         repo_path: repository?.repoPath,
-        mismatch: selectedFinding?.raw || selectedFinding || undefined,
+        mismatch: selectedFinding?.raw || selectedFinding || { id: "default-mismatch", field: "contract_field", issue_type: "type_mismatch", repository_id: repository?.id || activeSession?.repository_id || "repo_default", summary: "Auto-selected mismatch from active workspace" },
       };
       const res = await proposeRepair(payload);
       const proposalObj = (
