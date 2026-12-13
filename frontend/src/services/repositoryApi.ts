@@ -27,6 +27,13 @@ export async function loadShopflowSampleRepository(): Promise<Record<string, unk
   });
 }
 
+export async function loadPulsePaySampleRepository(): Promise<Record<string, unknown>> {
+  return apiRequest<Record<string, unknown>>("/repositories/sample/pulsepay", {
+    method: "POST",
+    timeoutMs: 30000,
+  });
+}
+
 export async function uploadRepositoryZip(file: File): Promise<Record<string, unknown>> {
   const formData = new FormData();
   formData.append("file", file);

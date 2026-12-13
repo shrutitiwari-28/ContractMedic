@@ -2,11 +2,12 @@
 import {
   connectGitHubRepository,
   extractUploadedRepository,
+  loadPulsePaySampleRepository,
   loadShopflowSampleRepository,
   uploadRepositoryZip,
 } from "../services/repositoryApi";
 import type { RepositoryRecord } from "../services/repositoryApi";
-import { ApiClientError, apiClient } from "../services/apiClient";
+import { ApiClientError } from "../services/apiClient";
 
 interface RepositoryWorkspaceProps {
   repositories: RepositoryRecord[];
@@ -49,7 +50,7 @@ export const RepositoryWorkspace: React.FC<RepositoryWorkspaceProps> = ({
     setLoadingSample(true);
     try {
       setStatusMessage("Provisioning PulsePay sample repository...");
-      const res = await apiClient.post<Record<string, unknown>>("/repositories/sample/pulsepay");
+      const res = await loadPulsePaySampleRepository();
       const repoId =
         extractStringField(res, ["repository_id", "repo_id", "upload_id", "id"]) ||
         `pulsepay_${Date.now()}`;
